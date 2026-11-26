@@ -915,6 +915,17 @@ static int imxrt_init(void)
 
 #if defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1166_CM7) ||                    \
 	defined(CONFIG_SOC_MIMXRT1175_CM7) || defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
+#if defined(CONFIG_NXP_IMX_EXTERNAL_SDRAM) && defined(CONFIG_EXTERNAL_MEM_CONFIG_DATA)
+	/*
+	 * The boot ROM's XMCD SDRAM setup leaves non-zero hit weights in the SEMC
+	 * AXI queues. The queues can then serve a read before an earlier write to
+	 * the same SDRAM address. RAM, including the stacks, can be in SDRAM, so
+	 * only QoS and age may order the queues (IMXRT1170RM Rev. 5, section
+	 * 29.3.1.2.1). These are the weights the DCD boot path writes.
+	 */
+	SEMC->BMCR0 = SEMC_BMCR0_WAGE(8) | SEMC_BMCR0_WQOS(1);
+	SEMC->BMCR1 = SEMC_BMCR1_WAGE(8) | SEMC_BMCR1_WQOS(1);
+#endif
 	sys_cache_instr_enable();
 	sys_cache_data_enable();
 #endif
