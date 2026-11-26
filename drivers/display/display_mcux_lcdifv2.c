@@ -162,14 +162,21 @@ static int mcux_lcdifv2_write(const struct device *dev, const uint16_t x, const 
 	dev_data->next_idx = (dev_data->next_idx + 1) % CONFIG_MCUX_LCDIFV2_FB_NUM;
 #endif
 
-	/* Enable vertical blanking interrupt */
-	LCDIFV2_EnableInterrupts(config->base, 0, kLCDIFV2_VerticalBlankingInterrupt);
-
 	/* Enable the display output */
 	LCDIFV2_EnableDisplay(config->base, true);
 
 	/* Trigger shadow load to apply the buffer address change */
 	LCDIFV2_TriggerLayerShadowLoad(config->base, LCDIFV2_LAYER_INDEX);
+
+	/*
+	 * The vertical blanking status can still set while its interrupt is
+	 * disabled, so a status from an earlier frame can be pending here. It
+	 * would end the wait below at once. Clearing it after the shadow load
+	 * trigger makes the wait end at a vertical blanking period that starts
+	 * after the trigger.
+	 */
+	LCDIFV2_ClearInterruptStatus(config->base, 0, kLCDIFV2_VerticalBlankingInterrupt);
+	LCDIFV2_EnableInterrupts(config->base, 0, kLCDIFV2_VerticalBlankingInterrupt);
 
 	/* Wait for frame send to complete */
 	k_sem_take(&dev_data->sem, K_FOREVER);
