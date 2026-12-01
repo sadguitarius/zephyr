@@ -570,7 +570,9 @@ static DEVICE_API(audio_codec, codec_driver_api) = {
 		.mclk_dev = DEVICE_DT_GET(DT_INST_CLOCKS_CTLR_BY_NAME(n, mclk)),                   \
 		.mclk_name = (clock_control_subsys_t)DT_INST_CLOCKS_CELL_BY_NAME(n, mclk, name)};  \
                                                                                                    \
-	DEVICE_DT_INST_DEFINE(n, NULL, NULL, NULL, &codec_device_config_##n, POST_KERNEL,          \
-			      CONFIG_AUDIO_CODEC_INIT_PRIORITY, &codec_driver_api);
+	static struct codec_driver_data codec_device_data_##n;                                     \
+                                                                                                   \
+	DEVICE_DT_INST_DEFINE(n, NULL, NULL, &codec_device_data_##n, &codec_device_config_##n,     \
+			      POST_KERNEL, CONFIG_AUDIO_CODEC_INIT_PRIORITY, &codec_driver_api);
 
 DT_INST_FOREACH_STATUS_OKAY(TLV320AIC3110_INIT)
