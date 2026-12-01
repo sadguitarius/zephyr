@@ -209,6 +209,12 @@ static void codec_update_reg(const struct device *dev, struct reg_addr reg, uint
 
 static void codec_soft_reset(const struct device *dev)
 {
+	struct codec_driver_data *const dev_data = dev->data;
+	const struct codec_driver_config *const dev_cfg = dev->config;
+
+	i2c_reg_write_byte_dt(&dev_cfg->bus, PAGE_CONTROL_ADDR, 0);
+	dev_data->reg_addr_cache.page = 0;
+
 	/* soft reset the AIC */
 	codec_write_reg(dev, SOFT_RESET_ADDR, SOFT_RESET_ASSERT);
 }
