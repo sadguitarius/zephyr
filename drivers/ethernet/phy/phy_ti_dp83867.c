@@ -32,6 +32,9 @@ LOG_MODULE_REGISTER(LOG_MODULE_NAME, LOG_LEVEL);
 #define PHY_TI_DP83867_PHYSTS_LINKSPEED_100M  (1U)
 #define PHY_TI_DP83867_PHYSTS_LINKSPEED_1000M (2U)
 
+/* Datasheet minimums: reset pulse T1 = 1 us, POR release T4 = 195 us. They
+ * are the defaults for the reset-assert-us and reset-deassert-us properties.
+ */
 #define PHY_TI_DP83867_RESET_PULSE_WIDTH 1
 #define PHY_TI_DP83867_POR_DELAY         200
 
@@ -115,6 +118,8 @@ struct ti_dp83867_config {
 	enum phy_link_speed default_speeds;
 #if DT_ANY_INST_HAS_PROP_STATUS_OKAY(reset_gpios)
 	const struct gpio_dt_spec reset_gpio;
+	uint32_t reset_assert_us;
+	uint32_t reset_deassert_us;
 #endif
 #if DT_ANY_INST_HAS_PROP_STATUS_OKAY(int_gpios)
 	const struct gpio_dt_spec interrupt_gpio;
@@ -377,11 +382,11 @@ static int phy_ti_dp83867_reset(const struct device *dev)
 	if (config->reset_gpio.port) {
 		ret = gpio_pin_set_dt(&config->reset_gpio, 1);
 		if (ret >= 0) {
-			/* Reset pulse (minimum specified width is T1=1us) */
-			k_busy_wait(PHY_TI_DP83867_RESET_PULSE_WIDTH);
+			k_busy_wait(config->reset_assert_us);
 
 			ret = gpio_pin_set_dt(&config->reset_gpio, 0);
 			if (ret >= 0) {
+				k_busy_wait(config->reset_deassert_us);
 				goto done;
 			}
 		}
@@ -399,13 +404,12 @@ static int phy_ti_dp83867_reset(const struct device *dev)
 		LOG_ERR("Error writing phy (%d) control register", config->addr);
 		return ret;
 	}
-#if DT_ANY_INST_HAS_PROP_STATUS_OKAY(reset_gpios)
-done:
-#endif /* DT_ANY_INST_HAS_PROP_STATUS_OKAY(reset_gpios) */
-
 	/* POR release time (minimum specified is T4=195us) */
 	k_busy_wait(PHY_TI_DP83867_POR_DELAY);
 
+#if DT_ANY_INST_HAS_PROP_STATUS_OKAY(reset_gpios)
+done:
+#endif /* DT_ANY_INST_HAS_PROP_STATUS_OKAY(reset_gpios) */
 	/* Unlock mutex */
 	k_mutex_unlock(&data->mutex);
 	LOG_DBG("PHY (%d) reset completed", config->addr);
@@ -732,7 +736,10 @@ static DEVICE_API(ethphy, ti_dp83867_phy_api) = {
 };
 
 #if DT_ANY_INST_HAS_PROP_STATUS_OKAY(reset_gpios)
-#define RESET_GPIO(n) .reset_gpio = GPIO_DT_SPEC_INST_GET_OR(n, reset_gpios, {0}),
+#define RESET_GPIO(n)                                                                              \
+	.reset_gpio = GPIO_DT_SPEC_INST_GET_OR(n, reset_gpios, {0}),                               \
+	.reset_assert_us = DT_INST_PROP_OR(n, reset_assert_us, PHY_TI_DP83867_RESET_PULSE_WIDTH),  \
+	.reset_deassert_us = DT_INST_PROP_OR(n, reset_deassert_us, PHY_TI_DP83867_POR_DELAY),
 #else
 #define RESET_GPIO(n)
 #endif /* reset gpio */
