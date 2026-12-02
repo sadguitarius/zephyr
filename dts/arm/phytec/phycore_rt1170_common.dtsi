@@ -78,6 +78,10 @@
 		compatible = "ti,dp83867";
 		reg = <0>;
 		reset-gpios = <&gpio5 2 GPIO_ACTIVE_HIGH>;
+		/* A 2 us pulse does not reset the PHY on this board, 3 us does.
+		 * 10 us leaves margin.
+		 */
+		reset-assert-us = <10>;
 		int-gpios = <&gpio5 15 GPIO_ACTIVE_LOW>;
 		ti,interface-type = "rgmii-id";
 		ti,rx-internal-delay = <0x5>;
