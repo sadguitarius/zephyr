@@ -43,6 +43,7 @@ this will place data and bss inside SRAM2.
 
 import argparse
 import glob
+import json
 import os
 import re
 import sys
@@ -575,8 +576,36 @@ def gen_all_obj_files(searchpath):
     return list(Path(searchpath).rglob('*.o')) + list(Path(searchpath).rglob('*.obj'))
 
 
+def gen_obj_map(searchpath):
+    """Map each compiled source file to its object file.
+
+    The map comes from the build directory's compile_commands.json. It is
+    empty if the file is missing, for example when CMAKE_EXPORT_COMPILE_COMMANDS
+    is off.
+    """
+    obj_map = {}
+    compile_commands = Path(searchpath) / "compile_commands.json"
+    if not compile_commands.is_file():
+        return obj_map
+
+    for entry in json.loads(compile_commands.read_text()):
+        output = entry.get("output")
+        if output is None:
+            continue
+        directory = Path(entry["directory"])
+        source = (directory / entry["file"]).resolve()
+        obj_map[str(source)] = str((directory / output).resolve())
+    return obj_map
+
+
 # return the absolute path for the object file.
-def get_obj_filename(all_obj_files, filename):
+def get_obj_filename(obj_map, all_obj_files, filename):
+    obj_file = obj_map.get(str(Path(filename).resolve()))
+    if obj_file is not None:
+        return obj_file
+
+    # Fall back to matching the object by name. Two sources with the same
+    # name can pick the wrong object.
     # get the object file name which is almost always pended with .obj
     obj_filename = filename.split("/")[-1] + ".obj"
 
@@ -673,6 +702,7 @@ def main():
     parse_args()
     searchpath = args.directory
     all_obj_files = gen_all_obj_files(searchpath)
+    obj_map = gen_obj_map(searchpath)
     linker_file = args.output
     sram_data_linker_file = args.output_sram_data
     sram_bss_linker_file = args.output_sram_bss
@@ -689,7 +719,7 @@ def main():
         full_list_of_sections: dict[SectionKind, list[OutputSection]] = defaultdict(list)
 
         for filename, symbol_filter in files:
-            obj_filename = get_obj_filename(all_obj_files, filename)
+            obj_filename = get_obj_filename(obj_map, all_obj_files, filename)
             # the obj file wasn't found. Probably not compiled.
             if not obj_filename:
                 continue
