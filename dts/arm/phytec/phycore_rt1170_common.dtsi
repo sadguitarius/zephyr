@@ -103,7 +103,10 @@
 
 &flexspi {
 	reg = <0x400cc000 0x4000>, <0x30000000 DT_SIZE_M(16)>;
-	ahb-prefetch;
+	/*
+	 * No ahb-prefetch: with it, a flash read can wait about 80 us for the
+	 * 4 KB prefetch that an earlier read started.
+	 */
 	ahb-read-addr-opt;
 	rx-clock-source = <1>;
 	reg-names = "reg_base", "ahb";
