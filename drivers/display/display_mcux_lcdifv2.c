@@ -10,6 +10,8 @@
 #include <zephyr/drivers/pinctrl.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/kernel.h>
+#include <zephyr/mem_mgmt/mem_attr.h>
+#include <zephyr/dt-bindings/memory-attr/memory-attr-arm.h>
 #include <fsl_lcdifv2.h>
 
 #ifdef CONFIG_HAS_MCUX_CACHE
@@ -143,7 +145,10 @@ static int mcux_lcdifv2_write(const struct device *dev, const uint16_t x, const 
 	}
 
 #ifdef CONFIG_HAS_MCUX_CACHE
-	if (full_fb) {
+	/* An application framebuffer in non-cacheable memory has nothing to clean. */
+	if (full_fb && (!IS_ENABLED(CONFIG_MEM_ATTR) ||
+			mem_attr_check_buf((void *)dev_data->active_fb, dev_data->fb_bytes,
+					   DT_MEM_ARM(ATTR_MPU_RAM_NOCACHE)) != 0)) {
 		DCACHE_CleanByRange((uint32_t)dev_data->active_fb, dev_data->fb_bytes);
 	}
 #endif
