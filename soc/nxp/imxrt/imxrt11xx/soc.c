@@ -357,6 +357,14 @@ __weak void clock_init(void)
 	rootCfg.mux = kCLOCK_M4_ClockRoot_MuxSysPll3Pfd3;
 	rootCfg.div = 1;
 	CLOCK_SetRootClock(kCLOCK_Root_M4, &rootCfg);
+
+#ifdef CONFIG_CORTEX_M_SYSTICK
+	/* SysTick counts M4 core clock cycles. SYS_PLL3 is fixed at 480 MHz. */
+	BUILD_ASSERT(CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC ==
+			     DIV_ROUND_CLOSEST(480000000ULL * 18, CONFIG_SYS_PLL3_PFD3_DIV),
+		     "CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC must be "
+		     "480000000 * 18 / CONFIG_SYS_PLL3_PFD3_DIV, rounded to nearest");
+#endif
 #endif
 
 #if defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1175_CM7) ||                    \

@@ -23,7 +23,10 @@
 /* The RT1175 has no ENET_QOS either */
 /delete-node/ &enet_qos;
 
-/* RT1175 shares the RT1176 silicon: the CM4 core runs at 400MHz */
+/*
+ * RT1175 shares the RT1176 silicon: the CM4 core runs from SYS_PLL3_PFD3,
+ * 480 MHz * 18 / 22 with the default CONFIG_SYS_PLL3_PFD3_DIV.
+ */
 &cpu1 {
-	clock-frequency = <DT_FREQ_M(400)>;
+	clock-frequency = <392727273>;
 };

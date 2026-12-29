@@ -11,12 +11,14 @@ config GPIO
 
 if CORTEX_M_SYSTICK
 
+# The RT1176 CM4 runs from SYS_PLL3_PFD3: 480 MHz * 18 / 22, with the
+# default SYS_PLL3_PFD3_DIV.
 config SYS_CLOCK_HW_CYCLES_PER_SEC
 	default 996000000 if SOC_MIMXRT1176_CM7
 	default $(dt_node_int_prop_int,/cpus/cpu@0,clock-frequency) if SOC_MIMXRT1175_CM7
 	default $(dt_node_int_prop_int,/cpus/cpu@0,clock-frequency) if SOC_IMXRT11XX_SINGLE_CORE
 	default 600000000 if SOC_MIMXRT1166_CM7
-	default 400000000 if SOC_MIMXRT1176_CM4
+	default 392727273 if SOC_MIMXRT1176_CM4
 	default $(dt_node_int_prop_int,/cpus/cpu@1,clock-frequency) if SOC_MIMXRT1175_CM4
 	default 240000000 if SOC_MIMXRT1166_CM4
 
